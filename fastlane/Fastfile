@@ -4,6 +4,8 @@
 #
 # No lane submits for review. That stays a deliberate click in App Store Connect.
 
+opt_out_usage
+
 require "spaceship"
 
 BUNDLE_ID = "com.andrewralon.tada"

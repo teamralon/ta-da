@@ -18,8 +18,19 @@ umask 077
 missing=""
 for k in $keys; do
   line="$(grep -E "^(export )?$k=" "$from" | tail -n 1 || true)"
+  line="${line#export }"
   if [ -n "$line" ]; then
-    printf '%s\n' "${line#export }" >> "$dest"
+    # A key path relative to the other app would not resolve from here.
+    if [ "$k" = APP_STORE_CONNECT_KEY_PATH ]; then
+      value="${line#*=}"; value="${value#[\"\']}"; value="${value%[\"\']}"
+      case "$value" in
+        /*|"~"*|"\$"*|"") ;;
+        *) for d in "$src" "$src/fastlane"; do
+             [ -f "$d/$value" ] && { line="$k=\"$(cd "$d" && pwd)/$value\""; break; }
+           done ;;
+      esac
+    fi
+    printf '%s\n' "$line" >> "$dest"
   elif [ "$k" != APP_STORE_CONNECT_KEY_PATH ] && [ "$k" != APP_STORE_CONNECT_API_KEY_CONTENT ]; then
     missing="$missing $k"
   fi

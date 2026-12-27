@@ -35,15 +35,17 @@ platform :ios do
     profile = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING][BUNDLE_ID]
 
     sh("cd .. && npm run sync")
-    update_code_signing_settings(
-      path: PROJECT,
-      use_automatic_signing: false,
-      team_id: ENV.fetch("APPLE_TEAM_ID"),
-      code_sign_identity: "Apple Distribution",
-      profile_name: profile,
-      targets: ["App"],
-    )
+    pbxproj = File.expand_path("../#{PROJECT}/project.pbxproj", __dir__)
+    unsigned = File.read(pbxproj)
     begin
+      update_code_signing_settings(
+        path: PROJECT,
+        use_automatic_signing: false,
+        team_id: ENV.fetch("APPLE_TEAM_ID"),
+        code_sign_identity: "Apple Distribution",
+        profile_name: profile,
+        targets: ["App"],
+      )
       build_app(
         project: PROJECT,
         scheme: "App",
@@ -54,7 +56,7 @@ platform :ios do
         xcargs: "CURRENT_PROJECT_VERSION=#{build}",
       )
     ensure
-      update_code_signing_settings(path: PROJECT, use_automatic_signing: true, targets: ["App"])
+      File.write(pbxproj, unsigned)
     end
 
     upload_to_testflight(ipa: "build/Ta-da.ipa", skip_waiting_for_build_processing: true)

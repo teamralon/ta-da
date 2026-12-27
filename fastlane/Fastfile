@@ -1,0 +1,98 @@
+#   bundle exec fastlane create_app   One time: create the App Store Connect record (asks for 2FA)
+#   bundle exec fastlane draft        Build, sign, and upload the build and listing as a draft
+#   bundle exec fastlane listing      Upload the listing and screenshots only
+#
+# No lane submits for review. That stays a deliberate click in App Store Connect.
+
+require "spaceship"
+
+BUNDLE_ID = "com.teamralon.tada"
+APP_NAME = "Ta-da"
+PROJECT = "ios/App/App.xcodeproj"
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Create the App Store Connect record. Apple allows this only with an Apple ID login"
+  lane :create_app do
+    produce(
+      app_identifier: BUNDLE_ID,
+      app_name: ENV.fetch("ASC_APP_NAME", APP_NAME),
+      language: "English",
+      app_version: get_version_number(xcodeproj: PROJECT, target: "App"),
+      sku: "ta-da-2026",
+    )
+  end
+
+  desc "Build, sign, and upload the build and listing. Does not submit for review"
+  lane :draft do
+    load_api_key
+    require_app_record
+    setup_ci if ENV["CI"]
+    match(type: "appstore", readonly: false)
+
+    build = latest_testflight_build_number(initial_build_number: 0) + 1
+    profile = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING][BUNDLE_ID]
+
+    sh("cd .. && npm run sync")
+    update_code_signing_settings(
+      path: PROJECT,
+      use_automatic_signing: false,
+      team_id: ENV.fetch("APPLE_TEAM_ID"),
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile,
+      targets: ["App"],
+    )
+    begin
+      build_app(
+        project: PROJECT,
+        scheme: "App",
+        output_directory: "build",
+        output_name: "Ta-da.ipa",
+        export_method: "app-store",
+        export_options: { provisioningProfiles: { BUNDLE_ID => profile } },
+        xcargs: "CURRENT_PROJECT_VERSION=#{build}",
+      )
+    ensure
+      update_code_signing_settings(path: PROJECT, use_automatic_signing: true, targets: ["App"])
+    end
+
+    upload_to_testflight(ipa: "build/Ta-da.ipa", skip_waiting_for_build_processing: true)
+    upload_listing
+  end
+
+  desc "Upload the listing and screenshots only"
+  lane :listing do
+    load_api_key
+    require_app_record
+    upload_listing
+  end
+
+  private_lane :upload_listing do
+    upload_to_app_store(
+      app_version: get_version_number(xcodeproj: PROJECT, target: "App"),
+      skip_binary_upload: true,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      automatic_release: false,
+      force: true,
+      run_precheck_before_submit: false,
+    )
+  end
+
+  private_lane :load_api_key do
+    path = ENV["APP_STORE_CONNECT_KEY_PATH"].to_s
+    path = File.expand_path(path) unless path.empty?
+    key = { key_id: ENV.fetch("APP_STORE_CONNECT_KEY_ID"), issuer_id: ENV.fetch("APP_STORE_CONNECT_KEY_ISSUER_ID") }
+    if !path.empty? && File.exist?(path)
+      app_store_connect_api_key(**key, key_filepath: path)
+    else
+      app_store_connect_api_key(**key, key_content: ENV.fetch("APP_STORE_CONNECT_API_KEY_CONTENT"), is_key_content_base64: true)
+    end
+  end
+
+  private_lane :require_app_record do
+    next if Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("No App Store Connect record for #{BUNDLE_ID}. Run: bundle exec fastlane create_app")
+  end
+end

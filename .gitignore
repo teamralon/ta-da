@@ -1,0 +1,29 @@
+node_modules/
+test-results/
+playwright-report/
+
+# iOS build output
+build/
+DerivedData/
+xcuserdata/
+*.ipa
+*.dSYM.zip
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/README.md
+fastlane/test_output/
+
+# Secrets: never commit
+.env
+.env.*
+!.env.template
+*.p8
+*.p12
+*.mobileprovision
+
+.bundle/
+vendor/bundle/
+.DS_Store
+*.log

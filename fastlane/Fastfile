@@ -6,7 +6,7 @@
 
 require "spaceship"
 
-BUNDLE_ID = "com.teamralon.tada"
+BUNDLE_ID = "com.andrewralon.tada"
 APP_NAME = "Ta-da"
 PROJECT = "ios/App/App.xcodeproj"
 

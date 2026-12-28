@@ -36,7 +36,8 @@ If "Ta-da" is taken, choose another store name: `ASC_APP_NAME="Ta-da Chores" bun
 Then, for every build:
 
 ```bash
-bundle exec fastlane draft                   # build, sign, upload the build and listing
+bundle exec fastlane beta                    # build, sign, upload to TestFlight
+bundle exec fastlane draft                   # the same, plus the store listing
 ```
 
 Nothing is submitted for review automatically. Finish pricing, age rating and App Privacy ("Data Not Collected") in App Store Connect, pick the build, and submit there.

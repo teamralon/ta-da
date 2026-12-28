@@ -22,8 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Ta-da saves the picture of finished chores to your photos when you choose Save Image.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Ta-da uses the camera to take a photo of each finished chore. Photos stay on this device.</string>
+	<string>Ta-da uses the camera to take a photo of each finished chore. Photos stay on this device unless you send them.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

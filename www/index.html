@@ -79,6 +79,7 @@
   button.primary { background: var(--ink); color: #fff; }
   button:disabled { opacity: 0.4; cursor: default; }
   .actions { display: grid; gap: 10px; margin-top: 20px; }
+  .actions.pair { grid-template-columns: 1fr 1fr; }
   #link-box { margin-top: 12px; }
   .foot { margin: 24px 0 0; text-align: center; font-size: 15px; }
   .foot a { display: inline-block; padding: 12px; color: var(--muted); }
@@ -94,6 +95,18 @@
   }
   .band h1 { margin: 0; font-size: 28px; font-weight: 900; }
   .band p { margin: 2px 0 0; font-weight: 800; }
+  #edit {
+    position: absolute;
+    right: 8px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+  }
+  #edit:not([hidden]) ~ * { margin-right: 48px; }
   #star {
     display: inline-block;
     margin-right: 6px;
@@ -230,13 +243,13 @@
     text-align: center;
   }
   #share-bar {
-    display: grid;
+    display: flex;
     gap: 10px;
     max-width: 640px;
     margin: 0 auto;
     padding: 0 16px 16px;
   }
-  .share-btn { width: 100%; font-size: 18px; }
+  .share-btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; font-size: 18px; overflow-wrap: anywhere; }
   #notes { max-width: 640px; margin: 0 auto; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
   #notes .quiet { margin: 0; }
   #notes #memory:not([hidden]) + #clear:not([hidden]) { margin-top: 8px; }
@@ -380,17 +393,17 @@
 <main id="parent" hidden>
   <header class="top">
     <h1>Ta-da</h1>
-    <p>Pick the chores, then send the link.</p>
+    <p id="intro">Pick the chores, then send the link.</p>
   </header>
   <p id="bad-link" class="quiet" hidden>That link didn't work. Ask for a new one, or make a chart here.</p>
 
   <div class="field">
     <label for="kid-name">Your kid's name</label>
-    <input id="kid-name" type="text" autocomplete="off" maxlength="20" placeholder="Mia">
+    <input id="kid-name" type="text" autocomplete="off" maxlength="20" placeholder="Macy">
   </div>
   <div class="field">
     <label for="parent-name">What your kid calls you</label>
-    <input id="parent-name" type="text" autocomplete="off" maxlength="20" placeholder="Dad, Mum, Grandma">
+    <input id="parent-name" type="text" autocomplete="off" maxlength="20" placeholder="Mom, Dad, Nana">
   </div>
 
   <fieldset>
@@ -399,10 +412,10 @@
     <button type="button" id="add">Add a chore</button>
   </fieldset>
 
-  <div class="actions">
+  <div id="setup-actions" class="actions">
+    <button type="button" id="done" class="primary" hidden>Done</button>
     <button type="button" id="send" class="primary" hidden>Send the link</button>
     <button type="button" id="copy">Copy link</button>
-    <button type="button" id="open-here" hidden>Open on this device</button>
   </div>
   <div id="link-box" class="field" hidden>
     <label for="link">Copy this link</label>
@@ -413,17 +426,23 @@
 
 <main id="kid" hidden>
   <header class="band">
+    <button type="button" id="edit" aria-label="Settings" hidden>
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" aria-hidden="true">
+        <circle cx="12" cy="12" r="5.5" stroke-width="3"/>
+        <path stroke-width="3.5" d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.93 4.93l2.47 2.47M16.6 16.6l2.47 2.47M4.93 19.07l2.47-2.47M16.6 7.4l2.47-2.47"/>
+      </svg>
+    </button>
     <h1 id="hello">Hi!</h1>
     <p><span id="star" aria-hidden="true">★</span><span id="count">0 of 0 done</span></p>
   </header>
   <ul id="grid" class="grid"></ul>
   <div id="share-bar" hidden>
     <button type="button" id="show-btn" class="share-btn primary"></button>
+    <button type="button" id="send-btn" class="share-btn" hidden></button>
   </div>
   <div id="notes">
     <p id="memory" class="quiet" role="status" hidden></p>
     <p id="clear" class="quiet" aria-live="polite" hidden></p>
-    <p id="edit-bar" class="foot" hidden><button type="button" id="edit">Edit chores</button></p>
   </div>
 </main>
 
@@ -456,6 +475,7 @@
 <script src="src/tada.js"></script>
 <script src="src/store.js"></script>
 <script src="src/photo.js"></script>
+<script src="src/picture.js"></script>
 <script src="src/app.js"></script>
 </body>
 </html>

@@ -7,12 +7,12 @@ const Tada = (() => {
   const LIMITS = { chores: 9, chore: 40, name: 20 };
 
   const DEFAULT_CHORES = [
-    'Tidy coatroom',
-    'Dishes',
+    'Coat rack tidy',
+    'Dishes cycled',
     'Table clean',
-    'Couch pillows away',
-    'Homework done',
+    'Living room tidy',
     'Stairs clear',
+    'Homework done',
   ];
 
   const COLOURS = [
@@ -178,13 +178,14 @@ const Tada = (() => {
     return tidy(chart && chart[field], LIMITS.name);
   }
 
-  function withCount(head, done, total) {
-    return done >= total ? head : head + ' · ' + done + ' of ' + total;
+  function showLabel(chart) {
+    const parent = nameOf(chart, 'parent');
+    return parent ? 'Show ' + parent : 'Show';
   }
 
-  function showLabel(chart, done, total) {
+  function sendLabel(chart) {
     const parent = nameOf(chart, 'parent');
-    return withCount(parent ? 'Show ' + parent : 'Show', done, total);
+    return parent ? 'Send to ' + parent : 'Send';
   }
 
   // A colour mixed with white, for a chore not yet done: '#FF8F7E' -> '#FFD2CB'.
@@ -250,6 +251,9 @@ const Tada = (() => {
     saving: 'Saving\u2026',
     failed: 'That didn\'t work. Tap to try again.',
     notDone: 'Not done yet',
+    making: 'One moment\u2026',
+    sendAgain: 'Tap again to send',
+    sendFailed: 'Try again',
     memory: 'This phone won\'t keep photos if you close the page.',
   };
 
@@ -276,6 +280,7 @@ const Tada = (() => {
     clearLine,
     clearedLine,
     showLabel,
+    sendLabel,
     choresTitle,
     showRows,
     shownPhotos,

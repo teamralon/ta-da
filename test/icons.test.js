@@ -1,6 +1,6 @@
 'use strict';
 // The icons and the link's preview: each file is the size it says, 8-bit RGB with no alpha, the same bytes
-// tools/icon.js draws now, and the star stays inside the middle 80% of the square.
+// tools/icon.js draws now, and the icon's star stays inside the maskable safe circle.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -57,19 +57,22 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
   });
 }
 
-test('the star is gold on sky, and stays inside the middle 80% of the square', () => {
+test('the icon is a gold star with a white edge and a dark check on sky, inside the maskable safe circle', () => {
   const file = icon.FILES.find((f) => f.name === 'icon-512.png');
   const { width, height, data } = icon.draw(file);
-  const px = (x, y) => [...data.subarray((y * width + x) * 3, (y * width + x) * 3 + 3)];
-  assert.deepEqual(px(0, 0), [0x8F, 0xD3, 0xFF], 'the corner is sky');
-  assert.deepEqual(px(width / 2, height / 2), [0xFF, 0xC2, 0x33], 'the middle is gold');
-  const margin = Math.ceil(width * (0.5 - icon.MASKABLE_LIMIT));
+  const px = (x, y) => '#' + data.subarray((y * width + x) * 3, (y * width + x) * 3 + 3).toString('hex').toUpperCase();
+  assert.equal(px(0, 0), icon.SKY, 'the corner is sky');
+  assert.equal(px(250, 180), icon.GOLD, 'above the check is gold');
+  assert.equal(px(252, 314), icon.INK, 'the check is dark');
+  const seen = new Set();
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (x >= margin && x < width - margin && y >= margin && y < height - margin) continue;
-      assert.deepEqual(px(x, y), [0x8F, 0xD3, 0xFF], `(${x}, ${y}) is outside the safe zone`);
+      seen.add(px(x, y));
+      if (Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2) <= width * icon.MASKABLE_LIMIT) continue;
+      if (px(x, y) !== icon.SKY) assert.fail(`(${x}, ${y}) is outside the safe circle`);
     }
   }
+  assert.ok(seen.has(icon.WHITE), 'the star has a white edge');
 });
 
 test('the maskable icon is the same picture as the 512 one', () => {

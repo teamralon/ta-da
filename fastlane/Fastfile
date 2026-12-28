@@ -1,4 +1,5 @@
 #   bundle exec fastlane create_app   One time: create the App Store Connect record (asks for 2FA)
+#   bundle exec fastlane beta         Build, sign, and upload the build to TestFlight
 #   bundle exec fastlane draft        Build, sign, and upload the build and listing as a draft
 #   bundle exec fastlane listing      Upload the listing and screenshots only
 #
@@ -26,8 +27,18 @@ platform :ios do
     )
   end
 
+  desc "Build, sign, and upload to TestFlight. Leaves the store listing alone"
+  lane :beta do
+    upload_build
+  end
+
   desc "Build, sign, and upload the build and listing. Does not submit for review"
   lane :draft do
+    upload_build
+    upload_listing
+  end
+
+  private_lane :upload_build do
     load_api_key
     require_app_record
     setup_ci if ENV["CI"]
@@ -62,7 +73,6 @@ platform :ios do
     end
 
     upload_to_testflight(ipa: "build/Ta-da.ipa", skip_waiting_for_build_processing: true)
-    upload_listing
   end
 
   desc "Upload the listing and screenshots only"

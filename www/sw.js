@@ -6,21 +6,22 @@
 'use strict';
 
 // BEGIN offline
-const CACHE = 'tada-48d5e3b3a862';
+const CACHE = 'tada-838a2dd4d480';
 const FILES = {
-  'icons/icon-180.png': '5130232004fb76e3f4d1a1888917824667a8c703fc4a88d14a185d82a0b9f262',
-  'icons/icon-192.png': 'ef82e6a34c2a87497c70263a3371fea4a3a48bd811b38b2f1f91ec0d6c022e2b',
-  'icons/icon-512.png': 'f198dfa503d52594f6a503bd2de23d30208808e28e32c229b11ede536bdc6dc1',
-  'icons/icon-maskable-512.png': 'f198dfa503d52594f6a503bd2de23d30208808e28e32c229b11ede536bdc6dc1',
+  'icons/icon-180.png': '42551c9f60d07ef270190c04d76224436a838c53d83ce931134f28224b53e98e',
+  'icons/icon-192.png': 'cb8df0350caa1585c81330ed0affc6b0810ee8408dded096b54a434c825fada6',
+  'icons/icon-512.png': 'fddcbf87fddfd11acdc51fcf39cc87dcc3f7aea0e25a73894e6519cebf09ee20',
+  'icons/icon-maskable-512.png': 'fddcbf87fddfd11acdc51fcf39cc87dcc3f7aea0e25a73894e6519cebf09ee20',
   'icons/preview.png': '94d60d3b86d64c6fcb0a1933eb2250f5ba0093295b2ddb237695cffec7410f3b',
-  'index.html': 'ac71558776401f17086bf64746c9eaf32220bd3749093c8f353e51482ded3f3e',
+  'index.html': '0eb16f5932d3e0462da6f549982f6de208652140a4c3205d1055a946419dac8d',
   'manifest.webmanifest': '985515d4f98fe47e35403eeffb0abeb42a28369cff5d12b6743f59b366dfc80a',
-  'privacy.html': '6331c0e83fba82503ec9509e1e7bd4d3a38042bc66f0e62e7ae34443c039362d',
-  'src/app.js': 'adfc2bed12c7b7555076362dc4041bfc268d7db48a2d9b6289c745364ac62587',
+  'privacy.html': '0890ec2db53a780827514a20da582986f3073305ceeb594b819d2af2b89dd415',
+  'src/app.js': '156fb5a0cdc486bb5776d0398c33b7dc599a199a4fcdd94a9469cbd48be56a86',
   'src/photo.js': '368c79945f7090be272d7b364487056e6c65f121c233f2ee0a96501bfcb8a5de',
+  'src/picture.js': '3a2927c53dcd19d67aedb73a7ab7e3fc01e166bd063e8b28e1c57a1def65be67',
   'src/store.js': '04d35c31ad1742f477fc7b4df0120b2a2681316d1df4972ea487d9880c280e87',
-  'src/tada.js': '880ec1c4cb64f575594614ec2cc413257e7fc709025afefed03d1fdef58c535f',
-  'support.html': 'f010b96320d22229a75ae748d9b0fdd6fb99d0c6919afb6a10c661d8f2c19f0c',
+  'src/tada.js': 'c5e6dfd9193a66743ef8a198b516d4b05886e1e28227249432c141abcf7c2959',
+  'support.html': '623f4beb2bc3943afae51e195dcb5f71ed67beca4bc06c323c9ec664aa7b57ff',
 };
 // END offline
 

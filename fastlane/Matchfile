@@ -1,4 +1,4 @@
 storage_mode "git"
 git_url ENV.fetch("MATCH_GIT_URL", "")
-app_identifier ["com.andrewralon.tada"]
+app_identifier ["com.yeetsoft.tada"]
 platform "ios"

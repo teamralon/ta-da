@@ -8,7 +8,7 @@ opt_out_usage
 
 require "spaceship"
 
-BUNDLE_ID = "com.andrewralon.tada"
+BUNDLE_ID = "com.yeetsoft.tada"
 APP_NAME = "Ta-da"
 PROJECT = "ios/App/App.xcodeproj"
 

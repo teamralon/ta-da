@@ -1,12 +1,11 @@
 'use strict';
-/* Ta-da — icons. Draws the home-screen icons (a gold star on the sky colour) and the picture Messages
+/* Ta-da — icons. Draws the home-screen icons (a gold star sticker with a check, on the sky colour) and the picture Messages
  * shows beside a link (six tile colours, each with a star, on white). Standard library only; no DOM.
  *
  *   node tools/icon.js        draws www/icons/*.png and the iOS app icon again (run from anywhere)
  *
- * One picture serves all four icon files: the star's outer edge is at STAR_RADIUS of the width from the
- * centre, so it is inside the middle 80% of the square (the maskable limit), and the maskable file is
- * the same picture at 512. The PNGs are 8-bit RGB with no alpha: an iPhone paints transparent pixels
+ * One picture serves all four icon files: the whole sticker is within MASKABLE_LIMIT of the width from the
+ * centre (the maskable safe circle), so the maskable file is the same picture at 512. The PNGs are 8-bit RGB with no alpha: an iPhone paints transparent pixels
  * black. The preview is shapes only, because there is no font here.
  */
 const fs = require('node:fs');
@@ -17,9 +16,10 @@ const Tada = require('../www/src/tada.js');
 const SKY = '#8FD3FF';
 const GOLD = '#FFC233';
 const WHITE = '#FFFFFF';
-const STAR_RADIUS = 0.4;              // the star's outer radius, as a fraction of the side
-const STAR_INNER = 0.5;               // its inner radius, as a fraction of the outer
+const INK = '#2B1E3A';
+const STAR_INNER = 0.5;               // the preview star's inner radius, as a fraction of its outer
 const MASKABLE_LIMIT = 0.4;           // the maskable safe zone: within this fraction of the width from the centre
+const STICKER_SCALE = 0.96;           // keeps the sticker's tips inside that circle
 const SUPER = 4;                      // samples per pixel edge when filling a shape
 
 const FILES = [
@@ -63,6 +63,43 @@ function star(cx, cy, outer) {
   return smooth(starCorners(cx, cy + lift, outer), 3);
 }
 
+/** A polygon (clockwise on screen) grown by `by` on every side: round at its points, sharp in its notches. */
+function grow(poly, by) {
+  const n = poly.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const [px, py] = poly[(i + n - 1) % n], [x, y] = poly[i], [qx, qy] = poly[(i + 1) % n];
+    const from = Math.atan2(y - py, x - px) - Math.PI / 2, to = Math.atan2(qy - y, qx - x) - Math.PI / 2;   // the edges' outward normals
+    let turn = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    if (turn < 1e-6 - Math.PI) turn += 2 * Math.PI;   // the end of a line turns right round, and rounding may give -180 degrees
+    if (turn < 0) {
+      const r = by / Math.cos(turn / 2), a = from + turn / 2;
+      out.push([x + r * Math.cos(a), y + r * Math.sin(a)]);
+      continue;
+    }
+    for (let k = 0; k <= 24; k++) {
+      const a = from + turn * k / 24;
+      out.push([x + by * Math.cos(a), y + by * Math.sin(a)]);
+    }
+  }
+  return out;
+}
+
+/** The app icon's shapes, drawn on a 512 square and scaled to `side`: a tilted gold star with a white edge and a check. */
+function sticker(side) {
+  const corners = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 84 : 150, a = (-100 + i * 36) * Math.PI / 180;
+    corners.push([264 + r * Math.cos(a), 264 + r * Math.sin(a)]);
+  }
+  const place = (poly) => poly.map((p) => p.map((v) => (256 + (v - 256) * STICKER_SCALE) * side / 512));
+  return [
+    { poly: place(grow(corners, 48)), color: WHITE },
+    { poly: place(grow(corners, 22)), color: GOLD },
+    { poly: place(grow([[204, 274], [252, 316]], 19)), color: INK },
+    { poly: place(grow([[252, 316], [324, 220]], 19)), color: INK },
+  ];
+}
+
 /** A rounded square with its top-left at x, y, as a polygon with arc points at the corners. */
 function roundedSquare(x, y, side, radius) {
   const out = [];
@@ -79,7 +116,7 @@ function roundedSquare(x, y, side, radius) {
 /** The shapes of a file, back to front: { poly, color }. */
 function shapes(file) {
   const { width, height } = file;
-  if (file.kind === 'icon') return [{ poly: star(width / 2, height / 2, STAR_RADIUS * width), color: GOLD }];
+  if (file.kind === 'icon') return sticker(width);
   const side = 260, gap = 40;
   const left = (width - (3 * side + 2 * gap)) / 2, top = (height - (2 * side + gap)) / 2;
   const out = [];
@@ -182,7 +219,7 @@ function write(dir) {
   for (const f of FILES) fs.writeFileSync(path.join(dir, f.name), encodePng(draw(f)));
 }
 
-module.exports = { draw, encodePng, shapes, star, FILES, SKY, GOLD, STAR_RADIUS, MASKABLE_LIMIT };
+module.exports = { draw, encodePng, shapes, star, FILES, SKY, GOLD, WHITE, INK, MASKABLE_LIMIT };
 
 if (require.main === module) {
   write(path.join(__dirname, '..', 'www', 'icons'));

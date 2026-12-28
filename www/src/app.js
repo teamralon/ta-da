@@ -23,7 +23,7 @@
   const addButton = $('add');
   const sendButton = $('send');
   const copyButton = $('copy');
-  const openButton = $('open-here');
+  const doneButton = $('done');
   const linkBox = $('link-box');
   const linkField = $('link');
   const badLink = $('bad-link');
@@ -31,6 +31,9 @@
   let form = loadForm();
   let parentBuilt = false;
   let copyTimer = 0;
+  // True from a tap on the gear until a chart opens again, so the setup screen
+  // is not swapped for the last chart. A relaunch forgets it and opens the grid.
+  let editing = false;
 
   function defaults() {
     return { kid: '', parent: '', chores: Tada.DEFAULT_CHORES.slice() };
@@ -112,10 +115,10 @@
     saveForm();
     const chart = Tada.clean(form);
     const ready = chart.chores.length > 0;
-    sendButton.textContent = Tada.sendLinkLabel(chart);
+    sendButton.textContent = NATIVE ? 'Send link' : Tada.sendLinkLabel(chart);
     sendButton.disabled = !ready;
     copyButton.disabled = !ready;
-    openButton.disabled = !ready;
+    doneButton.disabled = !ready;
     if (!linkBox.hidden) linkField.value = currentLink();
   }
 
@@ -154,6 +157,11 @@
     );
   }
 
+  // True when the share sheet was closed without sending: not a failure.
+  function wasCancelled(err) {
+    return !!err && (err.name === 'AbortError' || err.message === 'Share canceled');
+  }
+
   function shareLink() {
     const chart = Tada.clean(form);
     let result;
@@ -165,8 +173,7 @@
       return;
     }
     Promise.resolve(result).catch((err) => {
-      const cancelled = err && (err.name === 'AbortError' || err.message === 'Share canceled');
-      if (!cancelled) showLink();
+      if (!wasCancelled(err)) showLink();
     });
   }
 
@@ -188,8 +195,15 @@
     copyButton.addEventListener('click', copyLink);
     sendButton.addEventListener('click', shareLink);
     sendButton.hidden = !NATIVE && typeof navigator.share !== 'function';
-    openButton.hidden = !NATIVE;
-    openButton.addEventListener('click', () => { window.location.hash = Tada.encode(form); });
+    doneButton.addEventListener('click', () => { window.location.hash = Tada.encode(form); });
+    if (NATIVE) {
+      // In the app: Done and Send link, side by side.
+      $('intro').textContent = 'Pick the chores, then tap Done.';
+      $('setup-actions').classList.add('pair');
+      doneButton.hidden = false;
+      sendButton.classList.remove('primary');
+      copyButton.hidden = true;
+    }
     drawChores();
     changed();
   }
@@ -246,14 +260,84 @@
   const showClose = $('show-close');
   let showOpener = null;
 
-  // The one button under the grid: there from the first photo.
+  // The buttons under the grid: there from the first photo.
   function updateBar(s) {
-    const total = s ? s.chart.chores.length : 0;
-    const done = s ? s.photos.size : 0;
-    showButton.hidden = done === 0;
+    showButton.hidden = !s || s.photos.size === 0;
     shareBar.hidden = showButton.hidden;
-    if (s) showButton.textContent = Tada.showLabel(s.chart, done, total);
+    picture = null;
+    photosVersion++;
+    if (!s) return;
+    showButton.textContent = Tada.showLabel(s.chart);
+    if (!sending) pictureButton.textContent = Tada.sendLabel(s.chart);
   }
+
+  // ---- sending the picture ----
+
+  const pictureButton = $('send-btn');
+  // A picture the browser would not share because making it took too long after
+  // the tap; the next tap sends it at once. Any change to the photos drops it.
+  let picture = null;
+  let photosVersion = 0;
+  let sending = false;
+
+  function canSendPicture() {
+    if (NATIVE) return true;
+    try {
+      return typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [new File(['x'], 'chores.jpg', { type: 'image/jpeg' })] });
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function toBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function sharePicture(blob) {
+    if (NATIVE) {
+      await window.Capacitor.Plugins.PictureShare.share({ data: await toBase64(blob) });
+    } else {
+      await navigator.share({ files: [new File([blob], 'chores.jpg', { type: 'image/jpeg' })] });
+    }
+  }
+
+  async function sendPicture() {
+    const s = session;
+    if (!s || sending || s.photos.size === 0) return;
+    const version = photosVersion;
+    let blob = picture;
+    let label = null;
+    sending = true;
+    pictureButton.disabled = true;
+    try {
+      if (!blob) {
+        pictureButton.textContent = Tada.TEXT.making;
+        blob = await TadaPicture.make(s.chart, new Map(s.photos));
+        if (s !== session) return;
+      }
+      await sharePicture(blob);
+    } catch (err) {
+      if (err && err.name === 'NotAllowedError' && !picture) {
+        if (version === photosVersion) picture = blob;
+        label = Tada.TEXT.sendAgain;
+      } else if (!wasCancelled(err)) {
+        label = Tada.TEXT.sendFailed;
+      }
+    } finally {
+      sending = false;
+      pictureButton.disabled = false;
+      if (session) pictureButton.textContent = s === session && label ? label : Tada.sendLabel(session.chart);
+    }
+  }
+
+  pictureButton.hidden = !canSendPicture();
+  pictureButton.addEventListener('click', sendPicture);
 
   // The Show view: every chore in order, a done one with its photo whole, under
   // its name. The photos use the grid's own object URLs; this makes and revokes none.
@@ -737,14 +821,10 @@
 
   // ---- choosing the screen ----
 
-  // The app has no address bar, so the grid needs its own way back to the form.
-  $('edit-bar').hidden = !NATIVE;
+  // The app has no address bar, so the grid needs its own way back to setup.
+  $('edit').hidden = !NATIVE;
   $('edit').addEventListener('click', () => {
-    try {
-      window.localStorage.removeItem(LAST_KEY);
-    } catch (err) {
-      // Storage refused: there is no last chart to forget.
-    }
+    editing = true;
     window.location.hash = '';
   });
 
@@ -777,12 +857,13 @@
   function render() {
     const asked = window.location.hash.slice(1);
     // A home-screen icon may open with no fragment: put the last chart's back.
-    const fragment = Tada.startFragment(asked, asked ? null : lastChart(), standalone());
+    const fragment = Tada.startFragment(asked, asked || editing ? null : lastChart(), standalone());
     if (fragment !== asked) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + fragment);
     }
     const chart = fragment ? Tada.decode(fragment) : null;
     if (chart) {
+      editing = false;
       rememberChart(fragment);
       showKid(chart);
       return;
